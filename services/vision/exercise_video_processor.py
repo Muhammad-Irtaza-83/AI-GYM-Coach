@@ -36,7 +36,7 @@ class VideoProcessorClass(VideoProcessorBase):
             "Squats": SquatDetector(),
             "Push-ups": PushUpDetector(),
             "Biceps Curls (Dumbbell)": BicepsCurlDetector(),
-            "Shoulder Press": SquatDetector(),
+            "Shoulder Press": ShoulderPressDetector(),
             "Lunges": LungesDetector()
 
         }

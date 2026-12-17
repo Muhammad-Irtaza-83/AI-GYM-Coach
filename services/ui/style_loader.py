@@ -94,3 +94,72 @@ def inject_webrtc_styles():
         """,
         height=0,
     )
+
+
+
+# import os
+# import base64
+# import streamlit as st
+# import streamlit.components.v1 as components
+
+
+# @st.cache_data
+# def get_encoded_font(font_path):
+#     with open(font_path, "rb") as f:
+#         return base64.b64encode(f.read()).decode("ascii")
+
+
+# def load_css(file_path):
+#     if os.path.exists(file_path):
+#         with open(file_path, encoding="utf-8") as f:
+#             st.markdown(
+#                 f"<style>{f.read()}</style>",
+#                 unsafe_allow_html=True
+#             )
+
+
+# def inject_local_font(font_path, font_name):
+#     if not os.path.exists(font_path):
+#         return
+
+#     encoded = get_encoded_font(font_path)
+
+#     ext = os.path.splitext(font_path)[1].lower()
+#     fmt = {"otf": "opentype", "ttf": "truetype"}.get(ext, ext)
+#     mime = {"otf": "font/otf", "ttf": "font/ttf"}.get(ext, "application/octet-stream")
+
+#     st.markdown(
+#         f"""
+#         <style>
+#         @font-face {{
+#             font-family: '{font_name}';
+#             src: url('data:{mime};base64,{encoded}') format('{fmt}');
+#             font-style: normal;
+#         }}
+#         </style>
+#         """,
+#         unsafe_allow_html=True
+#     )
+
+
+# def inject_webrtc_styles():
+#     font_path = os.path.join(
+#         os.getcwd(), "static", "AdobeClean.otf"
+#     )
+
+#     if not os.path.exists(font_path):
+#         return
+
+#     encoded_font = get_encoded_font(font_path)
+
+#     components.html(
+#         f"""
+#         <style>
+#         @font-face {{
+#             font-family: 'AdobeClean';
+#             src: url('data:font/otf;base64,{encoded_font}') format('opentype');
+#         }}
+#         </style>
+#         """,
+#         height=0,
+#     )
