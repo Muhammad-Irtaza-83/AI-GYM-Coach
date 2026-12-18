@@ -2,6 +2,7 @@ import streamlit as st
 import os
 import time
 import pandas as pd
+from dotenv import load_dotenv
 from groq import Groq
 from services.auth.login_wall import render_login_wall
 from services.state.session_defaults import *
@@ -17,6 +18,8 @@ from services.coaching.tts import TextToSpeech
 from services.coaching.voice_pipline import VoicePipeline, autoplay_audio
 
 def main():
+    load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
+
     st.set_page_config(
         page_icon="🏋️",
         page_title="AI Real_time GYM Coach",
@@ -38,14 +41,21 @@ def main():
         try:
             api_key = os.environ.get("GROQ_API_KEY", "")
 
-            if not api_key and hasattr(st, "secrets") and "GROQ_API_KEY" in st.secrets:
-                api_key = st.secrets["GROQ_API_KEY"]
-            
-            groq_client = Groq(api_key=api_key)
-            llm_coach = LLMCoach(groq_client)
-            tts = TextToSpeech()
-            st.session_state.voice_pipeline = VoicePipeline(llm_coach, tts)
-        except Exception as e:
+            if not api_key:
+                try:
+                    if hasattr(st, "secrets") and "GROQ_API_KEY" in st.secrets:
+                        api_key = st.secrets["GROQ_API_KEY"]
+                except Exception:
+                    pass
+
+            if api_key:
+                groq_client = Groq(api_key=api_key)
+                llm_coach = LLMCoach(groq_client)
+                tts = TextToSpeech()
+                st.session_state.voice_pipeline = VoicePipeline(llm_coach, tts)
+            else:
+                st.session_state.voice_pipeline = None
+        except Exception:
             st.session_state.voice_pipeline = None
 
     workout_started = st.session_state.get("workout_started", False)
@@ -73,6 +83,14 @@ def main():
                 st.session_state.target_sets = int(plan_sets)
                 st.session_state.reps_per_set = int(plan_reps)
                 st.session_state.reps = 0
+                st.session_state.sets_completed = 0
+                st.session_state.current_set_reps = 0
+                st.session_state.workout_complete = False
+                st.session_state.workout_completed = False
+                st.session_state.coach_feedback = ""
+                st.session_state.audio_to_play = None
+                for metric_key, metric_default in METRICS_FIELDS.get(plan_exercise, {}).items():
+                    st.session_state[metric_key] = metric_default
                 st.session_state.workout_started = True
                 st.session_state.set_cycle_started_at = time.time()
                 st.session_state.last_saved_sets_completed = 0
@@ -85,7 +103,7 @@ def main():
                     )
                     
                     if result:
-                        st.session_state.audio_to_play, st.session_state.coach_feedback = result
+                        st.session_state.coach_feedback, st.session_state.audio_to_play = result
 
                 st.session_state.last_notified_sets_completed = 0    
                 st.session_state.last_notified_workout_complete = False
@@ -101,6 +119,7 @@ def main():
 
             if end_session_button:
                 st.session_state.workout_started = False
+                st.session_state.audio_to_play = None
                 st.rerun()
 
         if workout_started:
@@ -178,7 +197,7 @@ def main():
                 <h2 style="color:#ccc; margin-bottom:8px;">👈 Set your workout plan</h2>
                 <p style="font-size:1.05rem;">
                     Choose your exercise, sets and reps in the sidebar,<br>
-                    then click <strong>Start Workout</strong> to activate the camera and AI coach.
+                    then click <strong>Start Session</strong> to activate the camera and AI coach.
                 </p>
             </div>
             """,
@@ -229,7 +248,7 @@ def main():
 
         if not df.empty:
             df["Date"] = pd.to_datetime(df["Date"]).dt.date
-            agg_df = df.groupby["Exercise", "Date"].agg({
+            agg_df = df.groupby(["Exercise", "Date"]).agg({
                 "Reps": "sum",
                 "Sets": "sum",
                 "Time (sec)": "sum"
@@ -238,7 +257,7 @@ def main():
             st.table(agg_df, border="horizontal")
 
         else:
-            st.info("Not workout history found")
+            st.info("No workout history found")
 
     
 
